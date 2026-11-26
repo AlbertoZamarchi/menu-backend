@@ -1,6 +1,16 @@
-import { IsNotEmpty, IsOptional, IsString, IsUrl, MaxLength } from "class-validator";
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  MaxLength,
+  IsInt,
+  Min,
+  IsBoolean
+} from "class-validator";
 
 export class CreateCategoryDto {
+
   @IsString()
   @IsNotEmpty()
   @MaxLength(60)
@@ -9,4 +19,14 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsUrl()
   icon?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  displayOrder?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+
 }

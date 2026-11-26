@@ -16,11 +16,12 @@ export enum OrderStatus {
   NEW = 'NEW',
   PREPARING = 'PREPARING',
   READY = 'READY',
-  DELIVERY = 'DELIVERY',
+  DELIVERED = 'DELIVERED',
 }
 
 @Entity()
 export class Order {
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -45,4 +46,5 @@ export class Order {
     cascade: true,
   })
   items: OrderItem[];
+
 }

@@ -21,6 +21,7 @@ import { ProductService } from '../products/product.service';
 
 @Injectable()
 export class OrderService {
+
   constructor(
     private readonly guestCheckService: GuestCheckService,
     private readonly productService: ProductService,
@@ -35,6 +36,7 @@ export class OrderService {
   private async prepareItems(
     dto: CreateOrderItemDto,
   ): Promise<OrderItem> {
+
     const product = await this.productService.findOne(dto.productId);
 
     const price = Number(product.price);
@@ -49,22 +51,21 @@ export class OrderService {
   }
 
   async create(dto: CreateOrderDto): Promise<Order> {
-    // Localiza ou abre uma comanda para a mesa.
+
     const guestCheck =
       await this.guestCheckService.findOrCreateOpened(dto.spotId);
 
     const items: OrderItem[] = [];
     let total = 0;
 
-    // Prepara os itens e calcula o total.
     for (const itemDto of dto.items) {
+
       const item = await this.prepareItems(itemDto);
 
       items.push(item);
       total += Number(item.subtotal);
     }
 
-    // Cria o pedido com seus itens.
     const order = this.orderRepository.create({
       guestCheck,
       status: OrderStatus.NEW,
@@ -72,15 +73,19 @@ export class OrderService {
       items,
     });
 
-    // Salva o pedido e os itens pelo cascade.
     return this.orderRepository.save(order);
   }
 
   findAll(): Promise<Order[]> {
+
     return this.orderRepository.find({
       relations: {
-        guestCheck: true,
-        items: true,
+        guestCheck: {
+          spot: true
+        },
+        items: {
+          product: true
+        }
       },
       order: {
         createdAt: 'ASC',
@@ -89,11 +94,16 @@ export class OrderService {
   }
 
   async findOne(id: string): Promise<Order> {
+
     const order = await this.orderRepository.findOne({
       where: { id },
       relations: {
-        guestCheck: true,
-        items: true,
+        guestCheck: {
+          spot: true
+        },
+        items: {
+          product: true
+        }
       },
     });
 
@@ -108,25 +118,16 @@ export class OrderService {
     id: string,
     dto: UpdateOrderStatusDto,
   ): Promise<Order> {
-    const order = await this.findOne(id);
 
-    // Define a sequência permitida dos status.
-    const nextStatus: Record<OrderStatus, OrderStatus | undefined> = {
-      [OrderStatus.NEW]: OrderStatus.PREPARING,
-      [OrderStatus.PREPARING]: OrderStatus.READY,
-      [OrderStatus.READY]: OrderStatus.DELIVERY,
-      [OrderStatus.DELIVERY]: undefined,
-    };
-
-    // Impede alterações fora da sequência correta.
-    if (nextStatus[order.status] !== dto.status) {
-      throw new BadRequestException(
-        'Status inválido! Siga a sequência correta do pedido.',
-      );
+    if (!Object.values(OrderStatus).includes(dto.status)) {
+      throw new BadRequestException('Status inválido!');
     }
+
+    const order = await this.findOne(id);
 
     order.status = dto.status;
 
     return this.orderRepository.save(order);
   }
+
 }

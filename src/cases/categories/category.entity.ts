@@ -1,7 +1,9 @@
+
 import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 
-@Entity('category') 
+@Entity('category')
 export class Category {
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -11,6 +13,10 @@ export class Category {
   @Column({ type: 'text', nullable: true })
   icon: string;
 
+  @Column({ type: 'integer', default: 0 })
+  displayOrder: number;
+
   @Column({ type: 'boolean', default: true })
   active: boolean;
+
 }

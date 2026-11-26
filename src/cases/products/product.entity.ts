@@ -1,8 +1,17 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn
+} from "typeorm";
+
 import { Category } from "../categories/category.entity";
 
-@Entity() 
+@Entity()
 export class Product {
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -21,7 +30,14 @@ export class Product {
   @Column({ type: 'text', nullable: true })
   picture?: string;
 
-  @ManyToOne(()=> Category, { nullable: true } )
+  @Column({ type: 'boolean', default: false })
+  vegetarian: boolean;
+
+  @Column({ type: 'boolean', default: false })
+  isNew: boolean;
+
+  @ManyToOne(() => Category, { nullable: true })
   @JoinColumn({ name: 'category_id' })
   category: Category | null;
+
 }

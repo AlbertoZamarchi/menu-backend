@@ -1,3 +1,4 @@
+
 import { Repository } from "typeorm";
 import { Category } from "./category.entity";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -8,14 +9,17 @@ import { UpdateCategoryDto } from "./dto/update-category";
 @Injectable()
 export class CategoryService {
 
-  constructor( 
+  constructor(
     @InjectRepository(Category)
-    private readonly categoryRepository: Repository<Category> 
+    private readonly categoryRepository: Repository<Category>
   ) {}
 
   findAll(): Promise<Category[]> {
     return this.categoryRepository.find({
-      order: { name: 'ASC' }
+      order: {
+        displayOrder: 'ASC',
+        name: 'ASC'
+      }
     });
   }
 
@@ -30,11 +34,11 @@ export class CategoryService {
   }
 
   create(dto: CreateCategoryDto): Promise<Category> {
-
     const category = this.categoryRepository.create({
       ...dto,
-      name: dto.name,
-      active: true
+      name: dto.name.trim(),
+      displayOrder: dto.displayOrder ?? 0,
+      active: dto.active ?? true
     });
 
     return this.categoryRepository.save(category);
@@ -44,17 +48,25 @@ export class CategoryService {
     const category = await this.findOne(id);
 
     if (dto.name !== undefined) {
-      category.name = dto.name;
+      category.name = dto.name.trim();
     }
 
     if (dto.active !== undefined) {
       category.active = dto.active;
     }
 
+    if (dto.icon !== undefined) {
+      category.icon = dto.icon;
+    }
+
+    if (dto.displayOrder !== undefined) {
+      category.displayOrder = dto.displayOrder;
+    }
+
     return this.categoryRepository.save(category);
   }
 
-  async remove(id:string): Promise<void> {
+  async remove(id: string): Promise<void> {
     const category = await this.findOne(id);
 
     await this.categoryRepository.remove(category);

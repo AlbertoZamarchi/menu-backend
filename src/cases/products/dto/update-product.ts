@@ -1,8 +1,21 @@
-import { IsBoolean, IsNumber, IsOptional, IsString, IsUrl, IsUUID, MaxLength, Min } from "class-validator";
+
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+  MaxLength,
+  Min
+} from "class-validator";
 
 export class UpdateProductDto {
-  @IsString()
+
   @IsOptional()
+  @IsString()
+  @IsNotEmpty()
   @MaxLength(60)
   name?: string;
 
@@ -12,7 +25,7 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
+  @Min(0.01)
   price?: number;
 
   @IsOptional()
@@ -21,9 +34,18 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsBoolean()
-  active?:boolean;
+  active?: boolean;
 
   @IsOptional()
   @IsUrl({ require_protocol: true })
   picture?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  vegetarian?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isNew?: boolean;
+
 }

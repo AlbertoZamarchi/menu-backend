@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   ConflictException,
@@ -14,6 +15,7 @@ import { Spot } from '../spots/spot.entity';
 
 @Injectable()
 export class GuestCheckService {
+
   constructor(
     @InjectRepository(GuestCheck)
     private readonly guestCheckRepository: Repository<GuestCheck>,
@@ -22,8 +24,22 @@ export class GuestCheckService {
     private readonly spotRepository: Repository<Spot>,
   ) {}
 
+  findAll(): Promise<GuestCheck[]> {
+    return this.guestCheckRepository.find({
+      where: {
+        status: GuestCheckStatus.OPENED
+      },
+      relations: {
+        spot: true
+      },
+      order: {
+        createdAt: 'ASC'
+      }
+    });
+  }
+
   async create(dto: CreateGuestCheckDto): Promise<GuestCheck> {
-    // Regra 1: A mesa precisa existir e estar ativa.
+
     const spot = await this.spotRepository.findOneBy({
       id: dto.spotId,
       active: true,
@@ -35,7 +51,6 @@ export class GuestCheckService {
       );
     }
 
-    // Regra 2: Não abrir uma nova comanda se já existir uma aberta.
     const opened = await this.guestCheckRepository.exists({
       where: {
         spot: { id: dto.spotId },
@@ -49,7 +64,6 @@ export class GuestCheckService {
       );
     }
 
-    // Cria e salva a nova comanda.
     const guestCheck = this.guestCheckRepository.create({
       spot,
       status: GuestCheckStatus.OPENED,
@@ -59,6 +73,7 @@ export class GuestCheckService {
   }
 
   async findOne(id: string): Promise<GuestCheck> {
+
     const guestCheck = await this.guestCheckRepository.findOne({
       where: { id },
       relations: { spot: true },
@@ -72,17 +87,14 @@ export class GuestCheckService {
   }
 
   async close(id: string): Promise<GuestCheck> {
+
     const guestCheck = await this.findOne(id);
 
-    // Regra 1: Não fechar uma comanda que já está fechada.
     if (guestCheck.status === GuestCheckStatus.CLOSED) {
       throw new BadRequestException(
         'A comanda já está fechada',
       );
     }
-
-    // Regra 2: Verificar pedidos ainda não entregues.
-    // TODO: Implementar essa validação posteriormente.
 
     guestCheck.status = GuestCheckStatus.CLOSED;
 
@@ -90,6 +102,7 @@ export class GuestCheckService {
   }
 
   findOpenedBySpotid(spotId: string): Promise<GuestCheck | null> {
+
     return this.guestCheckRepository.findOne({
       where: {
         spot: { id: spotId },
@@ -100,6 +113,7 @@ export class GuestCheckService {
   }
 
   async findOrCreateOpened(spotId: string): Promise<GuestCheck> {
+
     const opened = await this.findOpenedBySpotid(spotId);
 
     if (opened) {
@@ -108,4 +122,5 @@ export class GuestCheckService {
 
     return this.create({ spotId });
   }
+
 }

@@ -1,7 +1,8 @@
+
 import { Repository } from "typeorm";
 import { Product } from "./product.entity";
 import { InjectRepository } from "@nestjs/typeorm";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { CreateProductDto } from "./dto/create-product";
 import { UpdateProductDto } from "./dto/update-product";
 import { Category } from "../categories/category.entity";
@@ -9,27 +10,32 @@ import { Category } from "../categories/category.entity";
 @Injectable()
 export class ProductService {
 
-  constructor( 
+  constructor(
     @InjectRepository(Category)
-    private readonly categoryRepository: Repository<Category>, 
+    private readonly categoryRepository: Repository<Category>,
 
     @InjectRepository(Product)
-    private readonly productRepository: Repository<Product> 
+    private readonly productRepository: Repository<Product>
   ) {}
 
-  findAll(categoryId?: string): Promise<Product[]> {
+  findAll(
+    categoryId?: string,
+    includeInactive: boolean = false
+  ): Promise<Product[]> {
+
     return this.productRepository.find({
       where: {
-        active: true,
+        ...(!includeInactive && { active: true }),
         ...(categoryId && { category: { id: categoryId } })
-      }
+      },
       order: { name: 'ASC' },
       relations: { category: true }
     });
   }
 
   async findOne(id: string): Promise<Product> {
-    const product = await this.productRepository.findOne({ 
+
+    const product = await this.productRepository.findOne({
       where: { id },
       relations: { category: true }
     });
@@ -43,14 +49,18 @@ export class ProductService {
 
   async create(dto: CreateProductDto): Promise<Product> {
 
-    const category = dto.categoryId ? await this.getActiveCategory(dto.categoryId) : null;
+    const category = dto.categoryId
+      ? await this.getCategory(dto.categoryId)
+      : null;
 
     const product = this.productRepository.create({
       name: dto.name.trim(),
       description: dto.description,
       price: dto.price,
       picture: dto.picture,
-      active: true,
+      active: dto.active ?? true,
+      vegetarian: dto.vegetarian ?? false,
+      isNew: dto.isNew ?? false,
       category
     });
 
@@ -58,10 +68,11 @@ export class ProductService {
   }
 
   async update(id: string, dto: UpdateProductDto): Promise<Product> {
+
     const product = await this.findOne(id);
 
     if (dto.name !== undefined) {
-      product.name = dto.name;
+      product.name = dto.name.trim();
     }
 
     if (dto.description !== undefined) {
@@ -80,27 +91,38 @@ export class ProductService {
       product.active = dto.active;
     }
 
+    if (dto.vegetarian !== undefined) {
+      product.vegetarian = dto.vegetarian;
+    }
+
+    if (dto.isNew !== undefined) {
+      product.isNew = dto.isNew;
+    }
+
     if (dto.categoryId !== undefined) {
-      product.category = dto.categoryId ? await this.getActiveCategory(dto.categoryId) : null;
+      product.category = dto.categoryId
+        ? await this.getCategory(dto.categoryId)
+        : null;
     }
 
     return this.productRepository.save(product);
   }
 
-  async remove(id:string): Promise<void> {
+  async remove(id: string): Promise<void> {
+
     const product = await this.findOne(id);
 
     await this.productRepository.remove(product);
   }
 
-  private async getActiveCategory(id:  string): Promise<Category> {
+  private async getCategory(id: string): Promise<Category> {
+
     const category = await this.categoryRepository.findOneBy({
-      id,
-      active: true
-    })
+      id
+    });
 
     if (!category) {
-      throw new NotFoundException('Nenhum categoria ativa foi encontrada!');
+      throw new NotFoundException('Categoria não encontrada!');
     }
 
     return category;

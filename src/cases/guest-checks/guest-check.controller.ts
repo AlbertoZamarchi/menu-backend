@@ -1,3 +1,4 @@
+
 import {
   Body,
   Controller,
@@ -14,8 +15,16 @@ import { GuestCheck } from './guest-check.entity';
 
 @Controller('guest-checks')
 export class GuestCheckController {
-  constructor(private readonly service: GuestCheckService
+
+  constructor(
+    private readonly service: GuestCheckService
   ) {}
+
+  @Get()
+  findAll(): Promise<GuestCheck[]> {
+    return this.service.findAll();
+  }
+
   @Get(':id')
   findOne(
     @Param('id', ParseUUIDPipe)
@@ -25,14 +34,18 @@ export class GuestCheckController {
   }
 
   @Post()
-  create(@Body() dto: CreateGuestCheckDto): Promise<GuestCheck> {
+  create(
+    @Body() dto: CreateGuestCheckDto
+  ): Promise<GuestCheck> {
     return this.service.create(dto);
   }
 
   @Patch(':id/close')
   close(
     @Param('id', ParseUUIDPipe)
-    id: string): Promise<GuestCheck> {
+    id: string
+  ): Promise<GuestCheck> {
     return this.service.close(id);
   }
+
 }
